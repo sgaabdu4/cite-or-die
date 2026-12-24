@@ -28,7 +28,7 @@ Authority: The owner asked on 2026-12-24 that no pull request stays open: repair
 - [x] The lock holds no version that an advisory with a fixed release names. N/A — the `vulnerabilities` and `legacy-security` checks read the lock.
 - [x] No installed package has a known advisory. N/A — the `legacy-security` check audits the installed packages.
 - [x] The five adversarial PDFs carry the exact payload characters and are still blocked. N/A — `tests/adversarial/test_phase5_adversarial.py` covers each file.
-- [x] PDF ingestion and the local models keep working on the new releases. N/A — the full Python suite runs in the required check.
+- [x] PDF ingestion and the local models keep working on the new releases. N/A — the full Python suite covers PDF ingestion. It replaces the model libraries with fakes, so the guard, rerank and embedding classes were run once by hand on the new releases with tiny random models.
 
 ## Baseline + execution
 
@@ -38,7 +38,7 @@ Execution: One change: the version pins, both locks, the test PDF generator with
 
 ## Risks + recovery
 
-Risk: a minor release could change PDF parsing or model loading; the full suite covers both. The hold ends by itself on 2027-01-07 and the check asks again. Recovery: revert this commit.
+Risk: a minor release could change PDF parsing or model loading; the suite covers the first, and a run by hand with tiny models covered the second. The hold ends by itself on 2027-01-07 and the check asks again. Recovery: revert this commit.
 
 ## ux_reference
 
