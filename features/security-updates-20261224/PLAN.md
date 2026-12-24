@@ -15,6 +15,7 @@ Deliverables: None
 
 Owners: `pyproject.toml` pins pypdf and transformers, and `uv.lock` records all three packages.
 Same cause: the Dependabot update of filelock changes only the lock and has no plan, so the plan check refuses it, and later advisories came for the other two → one planned update carries all of them (helped).
+Single source: `pyproject.toml` and `uv.lock`.
 
 ## Decisions + authorization
 
