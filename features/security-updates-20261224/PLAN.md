@@ -6,6 +6,11 @@ Status: Complete
 
 filelock moves to 4.7.0, pypdf to 7.4.2 and transformers to 5.27.1, which fixes every open advisory that has a fixed release. Pillow stays at 13.0.0: its open advisory (GHSA-rr9w-vmjp-9cg9) has no fixed release yet. Non-goals: other dependencies and application code.
 
+## Sources + coverage
+
+Sources: N/A — Dependabot pull request 40 and the open GitHub advisories name the packages.
+Deliverables: None
+
 ## Repository context
 
 Owners: `pyproject.toml` pins pypdf and transformers, and `uv.lock` records all three packages.
@@ -41,5 +46,7 @@ N/A — dependency versions only; no visible surface.
 Result: Passed
 Evidence: the required check of the pull request runs the scanners and the full suite on this commit.
 E2E: N/A — dependency versions only; no user journey changes.
+Real service: N/A — the change calls no outside service.
+Retro: None — routine security update.
 Delivery target: Merge
 Delivery: Pending — the pull request check, then the merge.
