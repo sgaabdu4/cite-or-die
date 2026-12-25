@@ -1,6 +1,6 @@
 # Run each test once in the pull request check
 
-Status: Draft
+Status: Ready
 
 ## Outcome + scope
 
