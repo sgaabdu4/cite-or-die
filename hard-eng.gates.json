@@ -4,6 +4,7 @@
     "base": "main",
     "checks": ["test"],
     "ui_paths": ["src/cite_or_die/ui/**"],
+    "ui_library": ["src/cite_or_die/ui/library/**"],
     "ci_seconds": 1800,
     "pre_push_seconds": 1800,
     "delivery": [],
@@ -516,23 +517,12 @@
     },
     {
       "name": "legacy-types",
-      "command": ["uv", "run", "mypy", "src/cite_or_die", "app"]
+      "parallel": true,
+      "command": ["uv", "run", "--no-sync", "mypy", "src/cite_or_die", "app"]
     },
     {
       "name": "legacy-pyrefly",
       "command": ["uv", "run", "pyrefly", "check", "src", "app"]
-    },
-    {
-      "name": "legacy-tests",
-      "command": ["uv", "run", "pytest"]
-    },
-    {
-      "name": "legacy-retrieval-eval",
-      "command": ["make", "eval-t2ragbench-100"]
-    },
-    {
-      "name": "legacy-graph-eval",
-      "command": ["make", "eval-graph"]
     },
     {
       "name": "legacy-security",

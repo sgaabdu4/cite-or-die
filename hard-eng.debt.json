@@ -3,7 +3,7 @@
   "schedules": [
     {
       "total": 54,
-      "prs": 0
+      "prs": 1
     }
   ],
   "gates": {},
@@ -11,7 +11,6 @@
     "HE-UI-SOURCE": {
       "DESIGN.md has no `layout` group; add it with content_max (px), list (card or bare), detail (dialog or page), form (beside, above or dialog)": 1,
       "duplicate painted box definitions (...) are copies; keep one box part in the library": 4,
-      "hard-eng.gates.json: ui_library is missing or empty. UI-LIBRARY.md already names src/cite_or_die/ui/library/**. Add shipping \"ui_library\": [\"src/cite_or_die/ui/library/**\"], the folder of the shared parts; screens stay outside it": 1,
       "src/cite_or_die/ui/citation.css:N: a page width limit outside the library (.pdf-page, max-width: calc(var(--size-full) - var(--size-N))); make it a library part": 1,
       "src/cite_or_die/ui/citation.css:N: a page-made box outside the library (.citation-drawer); make it a library part": 1,
       "src/cite_or_die/ui/citation.css:N: a page-made box outside the library (.citation-item); make it a library part": 1,
@@ -20,21 +19,7 @@
       "src/cite_or_die/ui/citation.css:N: a page-made box outside the library (.source-lines); make it a library part": 1,
       "src/cite_or_die/ui/citation.css:N: a page-made box outside the library (.source-missing-quote); make it a library part": 1,
       "src/cite_or_die/ui/citation.css:N: a page-made box outside the library (.viewer-stage); make it a library part": 1,
-      "src/cite_or_die/ui/library/citation_viewer.html:N: a base element (<button) outside the library. Make it a part of the shared library and use that part": 3,
-      "src/cite_or_die/ui/library/controls.js:N: a base element (createElement('button')) outside the library. Make it a part of the shared library and use that part": 2,
-      "src/cite_or_die/ui/library/controls.js:N: a base element (createElement('input')) outside the library. Make it a part of the shared library and use that part": 1,
-      "src/cite_or_die/ui/library/provider_dialog.html:N: a base element (<button) outside the library. Make it a part of the shared library and use that part": 3,
-      "src/cite_or_die/ui/library/provider_dialog.html:N: a base element (<dialog) outside the library. Make it a part of the shared library and use that part": 1,
-      "src/cite_or_die/ui/library/provider_dialog.html:N: a base element (<input) outside the library. Make it a part of the shared library and use that part": 3,
-      "src/cite_or_die/ui/library/provider_dialog.html:N: a base element (<select) outside the library. Make it a part of the shared library and use that part": 3,
-      "src/cite_or_die/ui/library/question_composer.html:N: a base element (<button) outside the library. Make it a part of the shared library and use that part": 1,
-      "src/cite_or_die/ui/library/question_composer.html:N: a base element (<textarea) outside the library. Make it a part of the shared library and use that part": 1,
-      "src/cite_or_die/ui/library/source_panel.html:N: a base element (<button) outside the library. Make it a part of the shared library and use that part": 1,
-      "src/cite_or_die/ui/library/source_panel.html:N: a base element (<input) outside the library. Make it a part of the shared library and use that part": 1,
       "src/cite_or_die/ui/library/workspace_controls.html:N: Loading text (loading\u2026) on screen; show a skeleton shaped like the content that will arrive, with no Loading words": 1,
-      "src/cite_or_die/ui/library/workspace_controls.html:N: a base element (<button) outside the library. Make it a part of the shared library and use that part": 1,
-      "src/cite_or_die/ui/library/workspace_controls.html:N: a base element (<input) outside the library. Make it a part of the shared library and use that part": 3,
-      "src/cite_or_die/ui/library/workspace_controls.html:N: a hand-made disclosure toggle (<details>) outside the shared disclosure part; use that library part": 1,
       "src/cite_or_die/ui/styles.css:N: a page-made box outside the library (.brand-mark); make it a library part": 1,
       "src/cite_or_die/ui/styles.css:N: a page-made box outside the library (.composer); make it a library part": 1,
       "src/cite_or_die/ui/styles.css:N: a page-made box outside the library (.document-list li); make it a library part": 1,
