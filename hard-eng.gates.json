@@ -6,7 +6,8 @@
     "ui_paths": ["src/cite_or_die/ui/**"],
     "ci_seconds": 1800,
     "pre_push_seconds": 1800,
-    "delivery": []
+    "delivery": [],
+    "pre_push_checks": "ci"
   },
   "packages": [
     {
@@ -415,6 +416,10 @@
             "--allowJs",
             "--checkJs",
             "--noCheck",
+            "false",
+            "--allowUnreachableCode",
+            "false",
+            "--allowUnusedLabels",
             "false"
           ]
         },
