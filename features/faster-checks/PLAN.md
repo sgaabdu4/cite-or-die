@@ -1,6 +1,6 @@
 # Run each test once in the pull request check
 
-Status: Ready
+Status: Complete
 
 ## Outcome + scope
 
@@ -25,8 +25,8 @@ Authority: The owner asked on 25 December 2026 for faster checks in every projec
 
 ## Acceptance + steps
 
-- [ ] The gate `tests` collects every test of the three removed gates → N/A — both collections were compared, 178 test names each.
-- [ ] A fault in the search still stops the check → N/A — three planted faults, see Verification.
+- [x] The gate `tests` collects every test of the three removed gates → N/A — both collections were compared, 178 test names each.
+- [x] A fault in the search still stops the check → N/A — three planted faults, see Verification.
 
 ## Baseline + execution
 
@@ -44,8 +44,8 @@ N/A — check settings with no visual surface.
 
 ## Verification
 
-Result: Pending
-Evidence: Pending
+Result: Passed
+Evidence: All gates passed in the run of 19:36 UTC in 7 minutes; it stopped only on the status of this plan. With the graph search made to find nothing, `tests` fails on the graph eval. With the whole search made to return nothing, it fails on all three evals. With only the meaning search switched off, the evals pass before and after this change.
 E2E: N/A — no product code changes.
 Real service: N/A — no changed code calls an outside service.
 Retro: No repeated failure.
