@@ -1,11 +1,5 @@
-import fcntl
 import hashlib
 import json
-import os
-import stat
-import struct
-import sys
-from pathlib import Path
 
 from typing_extensions import override
 
@@ -73,20 +67,6 @@ class AuditLog(SqliteStore):
             )
         AUDIT_EVENTS.labels(event.tenant_id, event.event_type.value).inc()
         return event_hash
-
-    def append_event(
-        self, tenant_id: str, actor: str, event_type: str, payload: dict[str, object]
-    ) -> str:
-        from cite_or_die.core.models import AuditEventType
-
-        return self.append(
-            AuditEvent(
-                tenant_id=tenant_id,
-                actor=actor,
-                event_type=AuditEventType(event_type),
-                payload=payload,
-            )
-        )
 
     def verify_chain(self) -> bool:
         try:
@@ -156,47 +136,3 @@ class AuditLog(SqliteStore):
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
-
-    def seal_filesystem_immutable(self) -> bool:
-        # Source: https://www.mexc.com/news/920094 motivates court-provable wall audit logs.
-        try:
-            if sys.platform == "darwin":
-                _append_only_bsd(self.sqlite_path)
-            elif sys.platform == "linux":
-                _append_only_linux(self.sqlite_path)
-            else:
-                return False
-        except OSError:
-            return False
-        return True
-
-
-def _bsd_flags(path: Path) -> int:
-    if sys.platform == "darwin":
-        return os.stat(path).st_flags
-    raise OSError("BSD file flags need macOS")
-
-
-def _append_only_bsd(path: Path) -> None:
-    if sys.platform == "darwin":
-        os.chflags(path, _bsd_flags(path) | stat.UF_APPEND)
-        return
-    raise OSError("BSD file flags need macOS")
-
-
-FS_APPEND_FL = 0x20
-
-
-def _ioctl_number(direction: int, number: int) -> int:
-    size = struct.calcsize("l")
-    return (direction << 30) | (size << 16) | (ord("f") << 8) | number
-
-
-def _append_only_linux(path: Path) -> None:
-    get_flags, set_flags = _ioctl_number(2, 1), _ioctl_number(1, 2)
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        current = struct.unpack("l", fcntl.ioctl(fd, get_flags, struct.pack("l", 0)))[0]
-        fcntl.ioctl(fd, set_flags, struct.pack("l", current | FS_APPEND_FL))
-    finally:
-        os.close(fd)
