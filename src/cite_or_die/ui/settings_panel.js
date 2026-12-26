@@ -32,9 +32,7 @@ export function initSettingsPanel({ authHeaders, currentScope, tenantNode }) {
       return;
     }
     nodes.status.dataset.state = "set";
-    const fp = status.llm_api_key_fingerprint
-      ? ` - key ${status.llm_api_key_fingerprint}`
-      : "";
+    const fp = status.llm_api_key_fingerprint ? ` - key ${status.llm_api_key_fingerprint}` : "";
     nodes.status.innerHTML = `Provider: <strong>${status.llm_provider}</strong> (${status.llm_model})${fp}`;
   }
 

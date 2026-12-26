@@ -1,45 +1,190 @@
-name: CI
+# Written by `hard-eng install`, sha256:9ed3fd318a503692. Keep your own jobs in another file.
+name: ci
 
 on:
   push:
-    branches: [main]
+    branches: ["main"]
   pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # One group for each request, and for each other run: a group also cancels a waiting run.
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    name: test
-    runs-on: ubuntu-latest
+  stage:
+    name: stage
+    if: github.event_name == 'push'
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    outputs:
+      check: ${{ steps.stage.outputs.check }}
+      verify: ${{ steps.stage.outputs.verify }}
+    permissions:
+      contents: read
+      actions: read # The runs of the pull request that this push merged, and their records.
+      pull-requests: read # Which pull request that was.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: latest
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
-      - name: Prepare Python test dependencies
-        run: uv sync --locked --all-extras
-      - name: Prepare recording test dependencies
-        working-directory: scripts/record_demo
+      # Bun is all that this job needs, and it comes faster than the store of all tools.
+      - name: Install the pinned Bun
+        run: .he/hard-eng tools install bun
+      - name: Install the Python packages of the project
+        shell: bash
         run: |
-          bun install --frozen-lockfile
-          bun x playwright install --with-deps chromium
-          sudo apt-get install --yes --no-install-recommends ffmpeg
-          command -v ffmpeg
-          command -v ffprobe
-      - name: Verify native gates
+          .he/hard-eng tools install uv
+          uv="$(.he/hard-eng tools path uv)"
+          PATH="${uv%/*}:$PATH"; echo "${uv%/*}" >> "$GITHUB_PATH"
+          (cd . && uv sync --all-extras --all-groups --frozen)
+      - name: Say which part is covered
+        id: stage
         env:
-          GH_TOKEN: ${{ github.token }}
-          HE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python3 .hooks/hard-eng.py check --base "$HE_BASE"
+          BASE_BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .he/hard-eng stage --root . --base "$BEFORE" --base-branch "$BASE_BRANCH" --keep "$RUNNER_TEMP/stage-replies"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: stage-replies-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stage-replies/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  tools:
+    # A request reads the caches of the base branch only, and there check and verify mostly do not run.
+    name: tools
+    if: github.event_name == 'push'
+    continue-on-error: true
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A machine of your own can keep this folder between jobs. Then nothing loads the store.
+      - name: See what this machine keeps
+        id: machine
+        run: |
+          data="$HOME/.local/share/hard-eng"
+          if [ -d "$data/secret-rules" ]; then
+            echo "tools=kept" >> "$GITHUB_OUTPUT"
+          elif [ -d "$data" ]; then
+            echo "tools=empty" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$(find "$data/advisories" -name '*.json' -mmin -1200 2>/dev/null)" ]; then
+            echo "faults=kept" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: tools
+        if: steps.machine.outputs.tools != 'kept'
+        with:
+          path: |
+            ~/.local/share/hard-eng/programs
+            ~/.local/share/hard-eng/tools
+            ~/.local/share/hard-eng/secret-rules
+          key: hard-eng-${{ runner.os }}-${{ hashFiles('.he/hard-eng.lock') }}
+          lookup-only: true # A store that is there is only named, not loaded.
+      - name: Install the pinned tools
+        if: steps.tools.outputs.cache-hit != 'true' || steps.machine.outputs.tools != ''
+        run: .he/hard-eng tools install
+      - name: Name the day
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: faults
+        if: steps.machine.outputs.faults != 'kept'
+        with:
+          path: ~/.local/share/hard-eng/advisories
+          key: advisories-${{ runner.os }}-${{ steps.day.outputs.day }}
+          lookup-only: true
+      - name: Fetch the fault list of the day
+        if: steps.machine.outputs.faults != 'kept' && (steps.faults.outputs.cache-hit != 'true' || steps.machine.outputs.tools != '')
+        run: |
+          .he/hard-eng tools install osv-scanner
+          .he/hard-eng packages refresh --base HEAD
+
+  check:
+    name: check
+    needs: stage
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.stage.result != 'success' || (needs.stage.outputs.check != 'covered' && needs.stage.outputs.check != 'nothing')) }}
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env: &env
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps: &steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: See what this machine keeps
+        id: machine
+        run: |
+          data="$HOME/.local/share/hard-eng"
+          if [ -d "$data/secret-rules" ]; then
+            echo "tools=kept" >> "$GITHUB_OUTPUT"
+          elif [ -d "$data" ]; then
+            echo "tools=empty" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$(find "$data/advisories" -name '*.json' -mmin -1200 2>/dev/null)" ]; then
+            echo "faults=kept" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.machine.outputs.tools != 'kept'
+        with:
+          path: |
+            ~/.local/share/hard-eng/programs
+            ~/.local/share/hard-eng/tools
+            ~/.local/share/hard-eng/secret-rules
+          key: hard-eng-${{ runner.os }}-${{ hashFiles('.he/hard-eng.lock') }}
+      - name: Install the pinned tools
+        run: .he/hard-eng tools install
+      - name: Install the Python packages of the project
+        shell: bash
+        run: |
+          .he/hard-eng tools install uv
+          uv="$(.he/hard-eng tools path uv)"
+          PATH="${uv%/*}:$PATH"; echo "${uv%/*}" >> "$GITHUB_PATH"
+          (cd . && uv sync --all-extras --all-groups --frozen)
+      - name: Name the day
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.job == 'check' && steps.machine.outputs.faults != 'kept' # verify reads no fault list.
+        with:
+          path: ~/.local/share/hard-eng/advisories
+          key: advisories-${{ runner.os }}-${{ steps.day.outputs.day }}
+      - name: Fetch the fault list and release times that check needs
+        env:
+          COMMAND: ${{ github.job }}
+        run: test "$COMMAND" != check || .he/hard-eng packages refresh --base "$BASE_SHA"
+      - name: Run the command
+        env:
+          COMMAND: ${{ github.job }}
+        run: .he/hard-eng "$COMMAND" --base "$BASE_SHA" --records "$RUNNER_TEMP/records"
+      - name: Keep the records
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: records-${{ github.job }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/records/**/*.json
+            ${{ runner.temp }}/records/**/lcov.info
+          if-no-files-found: ignore
+          retention-days: 14
+
+  verify:
+    name: verify
+    needs: stage
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.stage.result != 'success' || (needs.stage.outputs.verify != 'covered' && needs.stage.outputs.verify != 'nothing')) }}
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env: *env
+    steps: *steps

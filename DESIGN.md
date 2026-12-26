@@ -213,7 +213,7 @@ The shell uses a top bar above the workspace. Workspace controls wrap. Dialog an
 
 ## Components
 
-[UI-LIBRARY.md](UI-LIBRARY.md) lists the shared browser components. The library also holds the native markup for the workspace controls, dialogs, source panel, composer, and citation viewer.
+`src/cite_or_die/ui/library/` holds the shared browser components and the native markup for the workspace controls, dialogs, source panel, composer, and citation viewer.
 
 - Atoms: labelled inputs, action buttons, citation chips, status labels, and source text.
 - Molecules: tenant/matter controls, provider status, upload controls, and citation references.

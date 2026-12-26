@@ -546,7 +546,7 @@ SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops --decrypt secrets.enc.env > s
 ## Distribution
 
 `make release-check` verifies that the package version, runtime `__version__`,
-and Docker Compose image tag are all `1.0.0`.
+and Docker Compose image tag are all `1.1.1`.
 
 `make release-security` runs the dependency CVE audit and writes a CycloneDX SBOM
 to `dist/security/`.
@@ -556,3 +556,8 @@ confirmed with `ship it` and the PyPI trusted publisher and Docker Hub credentia
 configured.
 
 See `docs/distribution.md` for the exact PyPI and Docker Hub publish setup.
+
+## More documents
+
+- [How the answers are measured](docs/eval.md)
+- [Which data goes where](docs/compliance/data-flow.md), [the threat model](docs/compliance/threat-model.md), [the security test report](docs/compliance/pentest-report.md) and [the notes on ISO 42001](docs/compliance/iso-42001.md)

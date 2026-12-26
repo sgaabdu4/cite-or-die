@@ -385,7 +385,3 @@ async def delete_provider_settings(
             )
         )
     return {"deleted": deleted}
-
-
-def create_app() -> FastAPI:
-    return app
