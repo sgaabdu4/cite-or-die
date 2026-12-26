@@ -3,7 +3,15 @@ import sqlite3
 import pytest
 
 from cite_or_die.core.config import Settings
-from cite_or_die.core.models import AuthContext, ChatRequest, Citation, DocumentChunk, Role
+from cite_or_die.core.models import (
+    AuditEvent,
+    AuditEventType,
+    AuthContext,
+    ChatRequest,
+    Citation,
+    DocumentChunk,
+    Role,
+)
 from cite_or_die.security.walls import (
     MatterMismatchError,
     OutputScopeError,
@@ -95,11 +103,13 @@ async def test_pii_is_redacted_before_embedding_and_retrieval(settings: Settings
 
 def test_audit_chain_tamper_raises(settings: Settings) -> None:
     service = CiteOrDieService(settings)
-    service.audit.append_event(
-        tenant_id="tenant-a",
-        actor="alice",
-        event_type="chat",
-        payload={"request_id": "req-1"},
+    service.audit.append(
+        AuditEvent(
+            tenant_id="tenant-a",
+            actor="alice",
+            event_type=AuditEventType.chat,
+            payload={"request_id": "req-1"},
+        )
     )
 
     with sqlite3.connect(settings.sqlite_path) as conn:
