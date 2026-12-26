@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "outcome": "The app holds only the audit log code that it uses, and its checks run on Hard Eng 0.1.6.",
+  "scope": "The unused file system lock of the audit log goes with its tests, and so does a second way to write an audit event. The hash chain, the check for tampering and every answer of the app stay.",
+  "undo": "Revert the commit of this request. Nothing outside Git changes.",
+  "criteria": [
+    {
+      "id": "chain-verifies",
+      "text": "An audit entry is stored without private text, and its chain is found whole.",
+      "proof": {
+        "kind": "pin",
+        "file": "tests/unit/test_audit.py",
+        "test": "test_audit_redacts_payload_and_verifies_chain"
+      }
+    },
+    {
+      "id": "tampering-found",
+      "text": "A changed audit entry is found.",
+      "proof": {
+        "kind": "pin",
+        "file": "tests/unit/test_audit.py",
+        "test": "test_audit_chain_detects_tampering"
+      }
+    },
+    {
+      "id": "tampering-named",
+      "text": "The check of a whole audit log answers a changed entry with its own error.",
+      "proof": {
+        "kind": "pin",
+        "file": "tests/integration/test_phase2_walls.py",
+        "test": "test_audit_chain_tamper_raises"
+      }
+    }
+  ]
+}
