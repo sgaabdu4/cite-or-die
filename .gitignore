@@ -22,7 +22,6 @@ secrets.dec.env
 .DS_Store
 .codebase/
 node_modules/
-.git/
 .hard-eng/
 .claude/worktrees/
 coverage/

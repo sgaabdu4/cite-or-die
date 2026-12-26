@@ -16,7 +16,7 @@ The metric shape follows RAGAS-style artifact evaluation:
 
 RAGAS and DeepEval currently pull LangChain packages transitively in this environment, which conflicts with the project constraint to avoid LangChain. The local gate follows the RAGAS artifact-evaluation shape without importing those packages.
 
-BGE-M3 remains a prototype-stage embedding option. Per `goal.md`, production selection still requires MLEB verification before committing to a production embedding default.
+BGE-M3 remains a prototype-stage embedding option. Production selection still requires MLEB verification before committing to a production embedding default.
 
 ## Benchmark Watchlist
 
