@@ -12,7 +12,8 @@
 
 A new version changes `1.1.1` in `pyproject.toml`, `src/cite_or_die/__init__.py`,
 `docker-compose.yml`, `Makefile`, `scripts/release_check.py`, `release.yml`,
-`README.md`, and this page.
+`README.md`, and this page. Then run `uv lock`: the release installs with `--locked` and stops
+when `uv.lock` has the old version.
 
 ## Required publish setup
 
