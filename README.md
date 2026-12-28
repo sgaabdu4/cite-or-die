@@ -28,62 +28,23 @@ Regenerate the video at any time with `make demo-video` (requires `bun` +
 - Ask long PDFs, contracts, filings, notes, and reports direct questions.
 - Check where each answer came from before trusting it.
 - Keep one client, team, case, or project away from another.
-- Run a free fake model for demos and tests.
-- Switch to OpenAI, Anthropic, Ollama, DeepSeek, Kimi, Hugging Face, or Qwen when
-  you want real model answers.
+- Run a free fake model for demos and tests, or a hosted or local one for real
+  answers.
 - Self-host the stack with Docker when the documents should stay on your machine
   or server.
 
 ## What Makes It Different
 
-This is not unique because nobody has ever built legal RAG. They have. Some
-commercial tools already claim self-hosting, legal citations, ethical walls, and
-audit logs.
+This is a small, self-hosted reference implementation for people who want to see
+the controls in code, run them locally, and change the model provider:
 
-The useful difference here is that this repo puts the whole pattern in one small,
-inspectable, self-hosted codebase:
-
-- retrieval is tenant and matter scoped;
+- retrieval is tenant and matter scoped, before anything is fetched;
 - only retrieved chunks go to the model;
 - citations are checked against exact retrieved text;
 - the answer is repaired or rejected when citations do not verify;
 - audit events are written with a hash chain;
-- adversarial PDF tests and mutation tests are part of the release gates;
+- adversarial PDF tests and a mutation gate check the guardrails;
 - the model layer is swappable instead of tied to one vendor.
-
-In short: this is a reference implementation for people who want to see the
-controls in code, run them locally, and change the model provider.
-
-## Why This Is Hard
-
-Normal chat-with-docs apps usually focus on convenience: upload files, search
-them, and ask a model to answer. Legal and confidential work needs more than
-that.
-
-The hard parts are:
-
-- retrieval can accidentally pull the wrong matter;
-- a model can cite text that does not actually support the answer;
-- post-filtering after retrieval can be too late because sensitive data was
-  already fetched;
-- audit logs must prove what happened without storing raw secrets or document
-  text;
-- local models, hosted models, Docker, and eval tests all need different setup
-  paths.
-
-Research and competitor checks showed the pieces exist, but there is no public
-legal-RAG benchmark that validates conflict screening, matter access,
-confidentiality, auditability, adversarial behavior, and citation grounding as
-one end-to-end system.
-
-Useful source pages:
-
-- LegalBench-RAG: https://arxiv.org/html/2408.10343v1
-- Stanford legal AI hallucination benchmark: https://hai.stanford.edu/news/ai-trial-legal-models-hallucinate-1-out-6-or-more-benchmarking-queries
-- Isaacus Legal RAG Bench: https://huggingface.co/blog/isaacus/legal-rag-bench
-- Cerbos on RAG access control: https://www.cerbos.dev/features-benefits-and-use-cases/access-control-for-rag
-- Qdrant multitenancy: https://qdrant.tech/documentation/manage-data/multitenancy/
-- Weaviate multi-tenancy: https://docs.weaviate.io/weaviate/manage-collections/multi-tenancy
 
 ## The Simple Idea
 
@@ -98,9 +59,6 @@ flowchart LR
   G --> H[Return answer plus source quotes]
 ```
 
-The model does not get your whole document library. A hosted model only receives
-the small chunks selected for the current question.
-
 ## Use Case Example
 
 Imagine a law firm with two matters:
@@ -114,32 +72,17 @@ A user working in `Client A / Acquisition` asks:
 What does the contract say about board consent?
 ```
 
-The app should only search `Client A / Acquisition` documents. It should not
-retrieve, show, cite, or leak anything from `Client B / Litigation`.
-
-That is what this project means by ethical walls.
+The app searches only `Client A / Acquisition` documents. It must not retrieve,
+show, cite, or leak anything from `Client B / Litigation`.
 
 ## Ethical Walls, In Plain English
 
 An ethical wall is a hard boundary around sensitive work. It stops the wrong
 person, case, or client from seeing the wrong document.
 
-This app checks the wall three times:
+A tenant is a customer, firm, team, or workspace. A matter is a case, project,
+deal, or work area inside a tenant. This app checks the wall three times:
 
-```mermaid
-flowchart TD
-  A[User belongs to one tenant and matter] --> B[1. Retrieval wall]
-  B --> C[Only search chunks in that tenant and matter]
-  C --> D[2. Context wall]
-  D --> E[Only send allowed chunks to the model]
-  E --> F[3. Output wall]
-  F --> G[Only return citations from the same tenant and matter]
-```
-
-What those words mean:
-
-- Tenant: a customer, firm, team, or workspace.
-- Matter: a case, project, deal, or work area inside a tenant.
 - Retrieval wall: search only inside the current tenant and matter.
 - Context wall: send only those allowed chunks to the model.
 - Output wall: reject citations that point outside the current tenant and matter.
@@ -180,8 +123,10 @@ tokens with the correct tenant, matter, and role claims.
 
 ## Sensitive Client Details And Hosted Models
 
-Be blunt about this: if a selected chunk contains sensitive client details, and
-you use a hosted model, those details can be sent to that hosted provider.
+If a selected chunk contains sensitive client details, and you use a hosted
+model, those details can be sent to that hosted provider. It gets your question,
+the selected chunks, and the request metadata. It does not get the rest of the
+library, other tenants' or matters' documents, or audit logs.
 
 The app reduces exposure by:
 
@@ -209,29 +154,6 @@ CITE_OR_DIE_ALLOW_HOSTED_LLM=true
 ```
 
 That flag is an acknowledgement, not a privacy guarantee.
-
-## How A Chat Works
-
-```mermaid
-sequenceDiagram
-  participant User
-  participant App
-  participant Search
-  participant Model
-  participant Verifier
-  participant Audit
-
-  User->>App: Ask a question
-  App->>App: Check auth, tenant, matter, and input guardrails
-  App->>Search: Retrieve matching chunks
-  Search-->>App: Return top chunks only
-  App->>Model: Send question plus retrieved chunks
-  Model-->>App: Draft answer with citations
-  App->>Verifier: Check quoted text exists in retrieved chunks
-  Verifier-->>App: Accept, repair, or reject
-  App->>Audit: Record allowlisted events
-  App-->>User: Answer with source quotes
-```
 
 ## Run It Locally
 
@@ -300,11 +222,8 @@ uv sync --extra local-models && CITE_OR_DIE_EMBEDDING_PROVIDER=bge-m3 CITE_OR_DI
 ```
 
 The same extra supports optional local prompt-injection and topic models. Set
-`CITE_OR_DIE_ENABLE_LLM_GUARD_MODELS=1` to enable them. Their model names, pinned
-revisions and score thresholds match the former LLM Guard adapter. They run through
-Transformers directly so the application can use current secure dependencies.
-An enabled model that cannot load now reports an error instead of silently using
-only regex checks. Model weights download on first use; pre-cache them for offline use.
+`CITE_OR_DIE_ENABLE_LLM_GUARD_MODELS=1` to enable them. An enabled model that
+cannot load reports an error. Model weights download on first use; pre-cache them for offline use.
 
 Hosted OpenAI-compatible provider, for DeepSeek, Kimi, Hugging Face router, or
 Qwen DashScope:
@@ -319,12 +238,6 @@ Server bind with a real OpenAI model:
 CITE_OR_DIE_APP_ENV=prod CITE_OR_DIE_ALLOW_HOSTED_LLM=true CITE_OR_DIE_AUTH_SECRET=<32-plus-character-secret> CITE_OR_DIE_LLM_PROVIDER=openai CITE_OR_DIE_LLM_MODEL=<model> CITE_OR_DIE_OPENAI_API_KEY=<key> uv run cite-or-die serve --host 0.0.0.0 --port 8765
 ```
 
-Docker on a laptop or server:
-
-```bash
-./install.sh && docker compose up --build
-```
-
 ## Which Model Mode Should I Use?
 
 | Need | Use |
@@ -335,7 +248,7 @@ Docker on a laptop or server:
 | Local Ollama model | `CITE_OR_DIE_LLM_PROVIDER=ollama` |
 | DeepSeek, Kimi, Hugging Face router, Qwen DashScope | `CITE_OR_DIE_LLM_PROVIDER=openai-compatible` |
 
-Provider base URLs verified from current public docs:
+Provider base URLs:
 
 - DeepSeek: `https://api.deepseek.com`
 - Kimi/Moonshot: `https://api.moonshot.ai/v1`
@@ -366,25 +279,12 @@ Then visit:
 
 - App: `https://cite-or-die.localhost`
 - Prometheus: `http://localhost:9090`
-- Grafana: `http://localhost:3000`
+- Grafana: `http://localhost:3000`, user `admin`, password in
+  `secrets/grafana_admin_password.txt`
 
-## What Gets Sent To A Model?
-
-If you use a hosted provider, the provider gets:
-
-- your question;
-- the selected document chunks;
-- the model request metadata needed to answer.
-
-The provider does not get:
-
-- every document in the library;
-- other tenants' documents;
-- other matters' documents;
-- audit logs.
-
-For the most private setup, run Ollama locally and keep the app on your own
-machine or server.
+The stack runs with `CITE_OR_DIE_APP_ENV=prod`, so the development token helper
+is off. It starts with the fake provider and hosted models blocked;
+`docker-compose.yml` sets both.
 
 ## What The App Does Not Do
 
@@ -470,23 +370,19 @@ chunks, ask the configured provider, and verify citations.
 | Run mutation gate | `make mutation` |
 | Run citation graph eval | `make eval-graph` |
 | Run load test | `make load` |
+| Run all tests | `make test` |
 | Run release security checks | `make release-security` |
 | Build PyPI artifacts | `make build-dist` |
 | Build Docker image | `make docker-build` |
 
 ## Quality Gates
 
+The commands above cover the tests and evals. For lint, types, and versions:
+
 ```bash
 uv run ruff check .
 uv run mypy src/cite_or_die app
-uv run pytest
-make eval-t2ragbench-100
-make adversarial
-make mutation
-make eval-graph
-make release-security
 make release-check
-make build-dist
 ```
 
 Provider smoke checks:
@@ -506,9 +402,6 @@ PROVIDER=ollama CITE_OR_DIE_LLM_MODEL=<model> CITE_OR_DIE_OLLAMA_BASE_URL=http:/
 | RAG | Retrieval-augmented generation. The app searches your documents before asking the model to answer. |
 | Citation | A source quote attached to an answer. The app checks that the quote exists in the retrieved chunks. |
 | Chunk | A small piece of a document. The app searches chunks instead of whole files. |
-| Tenant | A customer, firm, team, or workspace. |
-| Matter | A case, project, deal, or work area inside a tenant. |
-| Ethical wall | A boundary that prevents one tenant or matter from seeing another tenant or matter. |
 | Embedding | A numeric version of text used for meaning search. |
 | BM25 | Keyword search that rewards matching important words. |
 | RRF | Reciprocal rank fusion. A way to merge ranked search lists. |
@@ -530,7 +423,7 @@ SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops --decrypt secrets.enc.env > s
 ```
 
 `secrets.dec.env` stays ignored. Docker secrets live in `secrets/*.txt`;
-`./install.sh` creates local placeholder files for development.
+`./install.sh` fills them with random app secrets and empty provider keys.
 
 ## Production Notes
 
@@ -540,8 +433,6 @@ SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops --decrypt secrets.enc.env > s
 - Keep `CITE_OR_DIE_EMBEDDING_PROVIDER=hash` for lightweight smoke tests.
 - Use `CITE_OR_DIE_EMBEDDING_PROVIDER=bge-m3` only after installing
   `uv sync --extra local-models`.
-- Release publishing is manual and requires the `ship it` workflow confirmation
-  plus a PyPI trusted publisher and Docker Hub credentials.
 
 ## Distribution
 
@@ -551,11 +442,7 @@ and Docker Compose image tag are all `1.1.1`.
 `make release-security` runs the dependency CVE audit and writes a CycloneDX SBOM
 to `dist/security/`.
 
-The release workflow is manual. It publishes only when the workflow input is
-confirmed with `ship it` and the PyPI trusted publisher and Docker Hub credentials are
-configured.
-
-See `docs/distribution.md` for the exact PyPI and Docker Hub publish setup.
+Publishing is manual. See [docs/distribution.md](docs/distribution.md).
 
 ## More documents
 
