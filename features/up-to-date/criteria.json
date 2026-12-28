@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "outcome": "The demo recorder is checked by TypeScript 7, and three workflow actions are up to date.",
+  "scope": "TypeScript moves from 6 to 7 in the recorder only. The Pages, uv and Docker sign-in actions move. The server, its image and the documents stay.",
+  "undo": "Revert the merge commit. No step outside Git.",
+  "criteria": [
+    {
+      "id": "recorder-order-stays",
+      "text": "The recorder finishes each step before the next.",
+      "proof": {
+        "kind": "pin",
+        "file": "scripts/record_demo/tests/record.test.ts",
+        "test": "inOrder finishes each step before it starts the next"
+      }
+    },
+    {
+      "id": "audit-stays",
+      "text": "The audit chain still verifies.",
+      "proof": {
+        "kind": "pin",
+        "file": "tests/unit/test_audit.py",
+        "test": "test_audit_redacts_payload_and_verifies_chain"
+      }
+    }
+  ]
+}
